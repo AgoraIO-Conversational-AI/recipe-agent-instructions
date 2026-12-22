@@ -8,9 +8,11 @@ derived from the base `agent-quickstart-python` template.
 
 - **`server/`** — Python FastAPI agent backend (:8000). Owns Agora token
   generation and agent session lifecycle. Uses Agora's managed `OpenAI` vendor.
-  SDK: `agora-agents>=2.3.0` (`import agora_agent`).
+  SDK: `agora-agents==3.0.0b1` (`import agora_agent`), which calls the V3
+  Platform API (`https://agents.api.agora.io`). The V2 version lives on the
+  `v2` branch.
   - `server/src/instruction_config.py` — pure builders for system prompts,
-    template variables, max_tokens, and update payloads (no SDK import, fully
+    prompt variables and values, max_tokens, and update messages (no SDK import, fully
     unit-testable).
   - `server/tests/` — pytest unit tests for `instruction_config`.
 - **`web/`** — Next.js 16 / React 19 / TypeScript frontend (:3000).
@@ -40,8 +42,13 @@ derived from the base `agent-quickstart-python` template.
 - Keep the web client calling `/api/*`; hide backend placement behind Next rewrites.
 - Keep token generation and the App Certificate in `server/`.
 - Keep `instruction_config.py` free of `agora_agent` imports — it must stay unit-testable.
-- Use `UpdateAgentsRequestProperties` + `UpdateAgentsRequestPropertiesLlm` for live
-  system-prompt updates.
+- Use `session.update({"messages": [...]})` (V3 `agent.overrides.messages`) for
+  live system-prompt updates. It replaces the whole message list, including the
+  original instructions.
+- Declare prompt variables with `.with_variable(name, type=...)` and pass
+  `values=` to the session. Variable names are lowercase snake_case. The V3 SDK
+  rejects `llm.template_variables`.
+- Keep `<` and `>` out of instructions; the V3 API rejects them.
 
 ## Anti-patterns
 

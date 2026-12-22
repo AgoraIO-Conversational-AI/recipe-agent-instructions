@@ -13,6 +13,11 @@ just like Deepgram STT and MiniMax TTS). `OPENAI_API_KEY` is **optional** — se
 it only if your Agora account requires a bring-your-own key. There is no separate
 LLM service to run or expose.
 
+The backend uses the V3 Platform API (`agora-agents==3.0.0b1`, `https://agents.api.agora.io`).
+
+> Looking for the V2 engine version? See the `v2` branch, or run
+> `agora init --engine-version 2` with the Agora CLI.
+
 ## Prerequisites
 
 - [Python 3.10+](https://www.python.org/)
@@ -130,12 +135,15 @@ Agora's managed OpenAI integration — no separate endpoint to expose. See
 - **Agora-managed keyless OpenAI** — the same zero-key model used for Deepgram STT
   and MiniMax TTS. Agora provisions OpenAI access on your behalf; `OPENAI_API_KEY`
   is optional (set it only if your Agora account requires a bring-your-own key).
-- **`template_variables`** — inject `{{assistant_name}}` and `{{today}}` into the
-  system prompt at agent-start time.
+- **Prompt variables** — the agent declares typed variables `assistant_name` and
+  `today`, and each session fills `{{assistant_name}}` and `{{today}}` in the
+  instructions with its `values`.
 - **`REPLY_STYLE`** — set to `short` for terse one-sentence answers (low
-  `max_tokens`) or `normal` (default) for fuller responses.
+  `llm.params.max_tokens`) or `normal` (default) for fuller responses.
 - **`POST /updateInstructions`** — swap the running agent's system prompt at any
-  time via Agora's update API without restarting the session.
+  time with a V3 session update (`agent.overrides.messages`) without restarting
+  the session. V3 replaces the session's whole message list, original
+  instructions included, so the new text is the complete prompt.
 - **`AGENT_EXIT_MESSAGE`** — append a closing instruction so the agent delivers a
   consistent goodbye line when the user ends the conversation.
 
@@ -145,7 +153,8 @@ Agora's managed OpenAI integration — no separate endpoint to expose. See
    backend mints an Agora token from `AGORA_APP_ID` + `AGORA_APP_CERTIFICATE`.
 2. The browser joins the RTC channel, then calls `/api/startAgent`; the backend
    starts an agent session using the managed `OpenAI` vendor with the configured
-   system prompt (including `template_variables` and `REPLY_STYLE` settings).
+   instructions, the session `values` for `assistant_name` and `today`, and the
+   `REPLY_STYLE` settings.
 3. The user speaks. Agora runs STT (Deepgram nova-3), then sends the transcript
    to the Agora-managed OpenAI endpoint.
 4. OpenAI processes the request using the configured `OPENAI_MODEL` and returns a

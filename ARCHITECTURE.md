@@ -15,7 +15,7 @@ Browser
 Next.js  (rewrites /api/* → AGENT_BACKEND_URL)
   ▼
 Agent backend (server/, :8000)
-  │  builds session with OpenAI(model=..., template_variables={...})  [keyless]
+  │  starts a V3 session: instructions + variables, values={...}, OpenAI  [keyless]
   ▼
 Agora ConvoAI Cloud
   │  user speech → Deepgram STT (managed)
@@ -27,8 +27,10 @@ Agora ConvoAI Cloud → RTM transcript / metrics → web UI
 
 `POST /api/stopAgent { agentId }` ends the session.
 
-`POST /api/updateInstructions { agentId, instructions }` calls the Agora update
-API to swap the running agent's system prompt without restarting the session.
+`POST /api/updateInstructions { agentId, instructions }` sends a V3 session
+update (`PATCH .../sessions/{id}` with `agent.overrides.messages`) to swap the
+running agent's system prompt without restarting the session. V3 replaces the
+whole message list, original instructions included.
 
 ## Why one backend (no llm/ service)
 
@@ -42,9 +44,9 @@ and only needed if your Agora account requires a bring-your-own key.
 
 | Feature | Implementation |
 | --- | --- |
-| Template variables | `OpenAI(template_variables={"assistant_name": ..., "today": ...})` |
-| Reply length control | `REPLY_STYLE=short` → `max_tokens=40`; `normal` → `max_tokens=1024` |
-| Live instruction swap | `session.update(UpdateAgentsRequestProperties(llm=...))` |
+| Prompt variables | `.with_variable("assistant_name", type="str")`, `.with_variable("today", type="str")` + session `values={...}` |
+| Reply length control | `REPLY_STYLE=short` → `llm.params.max_tokens=40`; `normal` → `1024` |
+| Live instruction swap | `session.update({"messages": [{"role": "system", ...}]})` → `agent.overrides.messages` |
 | Exit message | Appended to system prompt as a closing instruction |
 
 ## API (agent backend, port 8000)

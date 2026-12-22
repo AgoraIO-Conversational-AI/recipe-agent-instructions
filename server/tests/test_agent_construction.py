@@ -1,7 +1,7 @@
 """Construction smoke: the real AgoraAgent is built and a session is created (SDK session faked).
 
 Closes the gap where the rest of the suite stubs the whole Agent (FakeAgent) and never
-exercises AgoraAgent construction — the exact path that agora-agents 2.3.x changed.
+exercises AgoraAgent construction — the path the V3 Platform API migration changed.
 """
 import asyncio
 import sys
@@ -27,6 +27,7 @@ def test_start_constructs_real_agent_and_returns_shape(fake_env, monkeypatch):
     def fake_create_async_session(self, **kwargs):
         captured["channel"] = kwargs.get("channel")
         captured["remote_uids"] = kwargs.get("remote_uids")
+        captured["values"] = kwargs.get("values")
         return FakeSession()
 
     from agora_agent.agentkit import Agent as AgoraAgent
@@ -40,3 +41,4 @@ def test_start_constructs_real_agent_and_returns_shape(fake_env, monkeypatch):
     assert result["status"] == "started"
     assert captured["channel"] == "ch"
     assert captured["remote_uids"] == ["222"]
+    assert set(captured["values"]) == {"assistant_name", "today"}
