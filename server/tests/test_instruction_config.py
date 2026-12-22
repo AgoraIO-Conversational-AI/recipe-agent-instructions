@@ -29,6 +29,15 @@ def test_build_template_variables():
     }
 
 
-def test_build_update_system_messages():
-    msgs = cfg.build_update_system_messages("You are a pirate.")
+def test_template_variable_names_are_v3_safe():
+    import re
+
+    assert set(cfg.TEMPLATE_VARIABLE_TYPES) == {"assistant_name", "today"}
+    for name in cfg.TEMPLATE_VARIABLE_TYPES:
+        assert re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name)
+        assert "{{" + name + "}}" in cfg.build_instructions("normal", "Bye")
+
+
+def test_build_update_messages():
+    msgs = cfg.build_update_messages("You are a pirate.")
     assert msgs == [{"role": "system", "content": "You are a pirate."}]
